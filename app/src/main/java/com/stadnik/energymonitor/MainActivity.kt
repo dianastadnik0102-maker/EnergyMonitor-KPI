@@ -1,6 +1,10 @@
 package com.stadnik.energymonitor
 
 import android.os.Bundle
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -427,12 +431,9 @@ fun EnergyDashboard(onLogout: () -> Unit = {}) {
 
             Spacer(Modifier.height(24.dp))
 
-            CalculatorScreen()
 
             Spacer(Modifier.height(16.dp))
-            OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
-                Text("Вийти з облікового запису")
-            }
+
 
             Spacer(Modifier.height(22.dp))
 
@@ -443,7 +444,7 @@ fun EnergyDashboard(onLogout: () -> Unit = {}) {
             Spacer(Modifier.height(16.dp))
 
             Text(
-                "ENERGYMONITOR  /  VERSION 1.0",
+                "ENERGYMONITOR  /  VERSION 2.0",
                 color = Yellow,
                 fontSize = 10.sp,
                 letterSpacing = 1.sp
@@ -651,7 +652,7 @@ fun EnergyApp() {
     var registeredEmail by remember { mutableStateOf("demo@energy.ua") }
     var registeredPassword by remember { mutableStateOf("Energy123") }
     if (signedIn) {
-        EnergyDashboard(onLogout = { signedIn = false })
+        EnergyNavigation(email = registeredEmail, onLogout = { signedIn = false })
     } else {
         AuthScreen(onSubmit = { email, password, register ->
             if (register) {
@@ -779,3 +780,112 @@ fun StationIllustration() {
             modifier = Modifier.padding(12.dp))
     }
 }
+
+private enum class EnergyRoute(val label: String, val symbol: String) {
+    HOME("Головна", "⌂"), MONITOR("Станція", "ϟ"),
+    CALCULATOR("Калькулятор", "∑"), MEASURE("Вимірювання", "+"),
+    HISTORY("Історія", "↻"), PROFILE("Профіль", "●")
+}
+
+@Composable
+fun EnergyNavigation(email: String, onLogout: () -> Unit) {
+    val measurements: MeasurementViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val current = entry?.destination?.route
+    val tabs = listOf(EnergyRoute.HOME, EnergyRoute.MONITOR,
+        EnergyRoute.HISTORY, EnergyRoute.PROFILE)
+    fun open(route: EnergyRoute) {
+        nav.navigate(route.name) {
+            popUpTo(EnergyRoute.HOME.name) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    Scaffold(containerColor = Background, bottomBar = {
+        NavigationBar(containerColor = SurfaceColor) {
+            tabs.forEach { route ->
+                NavigationBarItem(
+                    selected = current == route.name,
+                    onClick = { open(route) },
+                    icon = { Text(route.symbol, fontSize = 24.sp) },
+                    label = { Text(route.label, fontSize = 11.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Background,
+                        indicatorColor = Yellow,
+                        selectedTextColor = Yellow,
+                        unselectedIconColor = Muted,
+                        unselectedTextColor = Muted
+                    )
+                )
+            }
+        }
+    }) { padding ->
+        NavHost(navController = nav, startDestination = EnergyRoute.HOME.name,
+            modifier = Modifier.padding(padding).fillMaxSize()) {
+            composable(EnergyRoute.HOME.name) { EnergyHome { open(it) } }
+            composable(EnergyRoute.MONITOR.name) { EnergyDashboard() }
+            composable(EnergyRoute.CALCULATOR.name) {
+                EnergyPage("Калькулятор") { CalculatorScreen() }
+            }
+            composable(EnergyRoute.MEASURE.name) {
+                EnergyPage("Вимірювання") { MeasurementForm(measurements) { open(EnergyRoute.HISTORY) } }
+            }
+            composable(EnergyRoute.HISTORY.name) {
+                EnergyPage("Історія") { MeasurementHistory(measurements) }
+            }
+            composable(EnergyRoute.PROFILE.name) {
+                EnergyPage("Профіль") {
+                    Text(email, color = Yellow, fontSize = 20.sp)
+                    Text("Локальний демонстраційний обліковий запис", color = Muted)
+                    Button(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Вийти") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EnergyPage(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().background(Background)
+        .verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("ϟ  EnergyMonitor", color = Yellow, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        content()
+    }
+}
+
+@Composable
+private fun EnergyHome(onOpen: (EnergyRoute) -> Unit) {
+    EnergyPage("Головне меню") {
+        Text("ГЕОТЕРМАЛЬНА ЕЛЕКТРОСТАНЦІЯ • 07", color = Muted, fontSize = 11.sp)
+        StationIllustration()
+        Text("Керування станцією", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        val items = listOf(
+            EnergyRoute.MONITOR to "Показники станції",
+            EnergyRoute.CALCULATOR to "Розрахунок енергії",
+            EnergyRoute.MEASURE to "Введення даних",
+            EnergyRoute.HISTORY to "Збережені записи"
+        )
+        items.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { (route, description) ->
+                    Card(onClick = { onOpen(route) }, modifier = Modifier.weight(1f).heightIn(min = 145.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = SurfaceColor)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(route.symbol, color = Yellow, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                            Text(if (route == EnergyRoute.MONITOR) "Моніторинг" else route.label,
+                                color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(description, color = Muted, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+        Text("ENERGYMONITOR / VERSION 2.0", color = Yellow, fontSize = 11.sp)
+        Text("Стаднік Діана • ТВ-з31 • КПІ", color = Muted, fontSize = 12.sp)
+    }
+}
+
