@@ -1,12 +1,15 @@
-<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Доступ до REST API -->
+    <!-- Доступ до REST API та онлайн-карти -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Перевірка стану мережевого підключення -->
+    <!-- Перевірка стану мережі -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Дозволи для геолокації -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
         android:allowBackup="true"

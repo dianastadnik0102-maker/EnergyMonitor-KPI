@@ -450,7 +450,7 @@ fun EnergyDashboard(onLogout: () -> Unit = {}) {
             Spacer(Modifier.height(16.dp))
 
             Text(
-                "ENERGYMONITOR  /  VERSION 3.0",
+                "ENERGYMONITOR  /  VERSION 4.0",
                 color = Yellow,
                 fontSize = 10.sp,
                 letterSpacing = 1.sp
@@ -790,7 +790,8 @@ fun StationIllustration() {
 private enum class EnergyRoute(val label: String, val symbol: String) {
     HOME("Головна", "⌂"), MONITOR("Станція", "ϟ"),
     CALCULATOR("Калькулятор", "∑"), MEASURE("Вимірювання", "+"),
-    HISTORY("Історія", "↻"), PROFILE("Профіль", "●"), NETWORK("Мережа", "↗")
+    HISTORY("Історія", "↻"), PROFILE("Профіль", "●"), NETWORK("Мережа", "↗"),
+    STATIONS("Карта станцій", "◎")
 }
 
 @Composable
@@ -857,6 +858,9 @@ fun EnergyNavigation(email: String, onLogout: () -> Unit) {
             composable(EnergyRoute.NETWORK.name) {
                 EnergyPage("Мережевий моніторинг") { NetworkScreen(network) }
             }
+            composable(EnergyRoute.STATIONS.name) {
+                StationsScreen()
+            }
             composable(EnergyRoute.PROFILE.name) {
                 EnergyPage("Профіль") {
                     Text(email, color = Yellow, fontSize = 20.sp)
@@ -891,6 +895,7 @@ private fun EnergyHome(onOpen: (EnergyRoute) -> Unit) {
             EnergyRoute.MEASURE to "Введення даних",
             EnergyRoute.HISTORY to "Збережені записи",
             EnergyRoute.NETWORK to "REST API та авторизація",
+            EnergyRoute.STATIONS to "Карта, GPS та моніторинг",
             EnergyRoute.PROFILE to "Обліковий запис"
         )
         items.chunked(2).forEach { pair ->
@@ -909,8 +914,7 @@ private fun EnergyHome(onOpen: (EnergyRoute) -> Unit) {
                 }
             }
         }
-        Text("ENERGYMONITOR / VERSION 3.0", color = Yellow, fontSize = 11.sp)
+        Text("ENERGYMONITOR / VERSION 4.0", color = Yellow, fontSize = 11.sp)
         Text("Стаднік Діана • ТВ-з31 • КПІ", color = Muted, fontSize = 12.sp)
     }
 }
-

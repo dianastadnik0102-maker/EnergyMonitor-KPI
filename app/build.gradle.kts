@@ -1,3 +1,4 @@
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -15,8 +16,8 @@ android {
         applicationId = "com.stadnik.energymonitor"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "3.0"
+        versionCode = 4
+        versionName = "4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -81,6 +82,12 @@ dependencies {
     // HTTP Client and Token Authentication
     implementation(libs.okhttp.core)
     implementation(libs.okhttp.logging)
+
+    // Інтерактивна карта OpenStreetMap
+    implementation(libs.osmdroid.android)
+
+    // Визначення місцеположення пристрою
+    implementation(libs.google.location)
 
     // Unit Tests and Mock API
     testImplementation(libs.junit)
