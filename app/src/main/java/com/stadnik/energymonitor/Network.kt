@@ -1,4 +1,3 @@
-
 package com.stadnik.energymonitor
 
 import android.app.Application
@@ -982,6 +981,9 @@ fun NetworkScreen(vm: StationNetworkViewModel) {
     }
 
     HorizontalDivider()
+    ExternalWeatherCard()
+
+    HorizontalDivider()
 
     // Тестування помилок доступне адміністратору
     if (state.role == "admin") {
@@ -1138,6 +1140,87 @@ fun NetworkScreen(vm: StationNetworkViewModel) {
                 Text(
                     "Потужність: ${record.power} МВт"
                 )
+            }
+        }
+    }
+}
+
+// Зовнішній API погоди, незалежний від навчального сервера станції.
+data class WeatherResponse(val current: WeatherCurrent?)
+data class WeatherCurrent(
+    val time: String?,
+    val temperature_2m: Double?,
+    val surface_pressure: Double?,
+    val wind_speed_10m: Double?
+)
+interface ExternalWeatherApi {
+    @GET("v1/forecast")
+    suspend fun current(
+        @Query("latitude") latitude: Double = 64.037,
+        @Query("longitude") longitude: Double = -21.401,
+        @Query("current") fields: String = "temperature_2m,surface_pressure,wind_speed_10m",
+        @Query("timezone") timezone: String = "GMT"
+    ): WeatherResponse
+}
+class WeatherRepository(private val api: ExternalWeatherApi) {
+    suspend fun fetch(): WeatherCurrent {
+        val data = api.current().current ?: throw IOException("Empty response")
+        require(data.temperature_2m?.isFinite() == true &&
+                data.surface_pressure?.isFinite() == true &&
+                data.wind_speed_10m?.isFinite() == true && !data.time.isNullOrBlank())
+        return data
+    }
+}
+data class WeatherUiState(
+    val data: WeatherCurrent? = null,
+    val loading: Boolean = false,
+    val error: String? = null
+)
+class ExternalWeatherViewModel : androidx.lifecycle.ViewModel() {
+    private val repository = WeatherRepository(
+        Retrofit.Builder().baseUrl("https://api.open-meteo.com/")
+            .addConverterFactory(GsonConverterFactory.create())
+            .build().create(ExternalWeatherApi::class.java)
+    )
+    private val _weather = MutableStateFlow(WeatherUiState())
+    val weather = _weather.asStateFlow()
+    fun refresh() {
+        if (_weather.value.loading) return
+        _weather.value = _weather.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            try {
+                _weather.value = WeatherUiState(data = repository.fetch())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("EnergyWeather", "External API error", e)
+                _weather.value = _weather.value.copy(loading = false,
+                    error = "Не вдалося отримати дані. Перевірте інтернет та повторіть запит.")
+            } finally {
+                _weather.value = _weather.value.copy(loading = false)
+            }
+        }
+    }
+}
+@Composable
+private fun ExternalWeatherCard(vm: ExternalWeatherViewModel = androidx.lifecycle.viewmodel.compose.viewModel()) {
+    val state by vm.weather.collectAsStateWithLifecycle()
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Зовнішній REST API • Open-Meteo", color = Color(0xFFFFD500))
+            Text("Погода в районі Hellisheiði, Ісландія")
+            Text("Метеорологічні дані, не показники обладнання")
+            Button(onClick = vm::refresh, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
+                Text("Отримати реальні погодні дані")
+            }
+            if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            state.error?.let { Text(it, color = Color(0xFFFF7777)) }
+            state.data?.let { data ->
+                Text(if (state.error != null || state.loading) "Попередні отримані дані" else "HTTP 200 • зовнішній API", color = Color(0xFFA3E635))
+                Text("Температура повітря: ${data.temperature_2m} °C")
+                Text("Атмосферний тиск: ${data.surface_pressure} гПа")
+                Text("Швидкість вітру: ${data.wind_speed_10m} км/год")
+                Text("Час погодних даних: ${data.time} UTC")
             }
         }
     }

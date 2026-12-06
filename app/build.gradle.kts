@@ -1,4 +1,3 @@
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -16,8 +15,8 @@ android {
         applicationId = "com.stadnik.energymonitor"
         minSdk = 24
         targetSdk = 34
-        versionCode = 4
-        versionName = "4.0"
+        versionCode = 6
+        versionName = "6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -74,7 +73,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // REST API — Retrofit and Gson
+    // REST API
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.converter.gson)
     implementation(libs.gson)
@@ -92,6 +91,11 @@ dependencies {
     // Unit Tests and Mock API
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+
+    // Автоматизовані тести для РГР
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.core.testing)
+    testImplementation(libs.mockito.core)
 
     // Android UI Tests
     androidTestImplementation(platform(libs.androidx.compose.bom))

@@ -1,21 +1,10 @@
 package com.stadnik.energymonitor.viewmodel
 
 import android.app.Application
-import androidx.room.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
@@ -33,13 +22,17 @@ enum class MeasurementSort(val label: String) {
 
 // Тут зберігаємо стан екранів і обробляємо дані
 class MeasurementViewModel(
-    app: Application
+    app: Application,
+    private val repository: MeasurementRepository
 ) : AndroidViewModel(app) {
 
-    private val repository =
+    // Звичайний конструктор для запуску застосунку
+    constructor(app: Application) : this(
+        app,
         MeasurementRepository(
             EnergyDatabase.get(app).measurements()
         )
+    )
 
     private val _error = MutableStateFlow("")
     val error = _error.asStateFlow()
@@ -124,6 +117,7 @@ class MeasurementViewModel(
             MeasurementSort.POWER ->
                 filtered.sortedByDescending { it.power }
         }
+
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
@@ -166,6 +160,7 @@ class MeasurementViewModel(
         val power = number(w)
 
         _error.value = when {
+
             temperature == null ||
                     temperature !in 0.0..350.0 ->
                 "Температура: від 0 до 350 °C"
@@ -205,6 +200,7 @@ class MeasurementViewModel(
         note: String,
         done: () -> Unit
     ) {
+
         if (_busy.value) return
 
         clearFeedback()
@@ -215,20 +211,29 @@ class MeasurementViewModel(
         _status.value = "Збереження"
 
         viewModelScope.launch {
+
             try {
+
                 repository.save(item)
 
                 _status.value = "Вимірювання збережено"
                 _message.value = "Вимірювання збережено"
 
                 done()
+
             } catch (e: CancellationException) {
+
                 throw e
+
             } catch (e: Exception) {
+
                 _error.value =
                     "Не вдалося зберегти вимірювання"
+
                 _status.value = "Помилка збереження"
+
             } finally {
+
                 _busy.value = false
             }
         }
@@ -243,6 +248,7 @@ class MeasurementViewModel(
         note: String,
         done: () -> Unit
     ) {
+
         if (_busy.value) return
 
         clearFeedback()
@@ -253,7 +259,9 @@ class MeasurementViewModel(
         _status.value = "Оновлення"
 
         viewModelScope.launch {
+
             try {
+
                 repository.update(
                     item.copy(
                         id = original.id,
@@ -265,13 +273,20 @@ class MeasurementViewModel(
                 _message.value = "Запис успішно оновлено"
 
                 done()
+
             } catch (e: CancellationException) {
+
                 throw e
+
             } catch (e: Exception) {
+
                 _error.value =
                     "Не вдалося оновити запис"
+
                 _status.value = "Помилка оновлення"
+
             } finally {
+
                 _busy.value = false
             }
         }
@@ -279,27 +294,37 @@ class MeasurementViewModel(
 
     // Видаляємо вибраний запис
     fun delete(item: Measurement) {
+
         if (_busy.value) return
 
         clearFeedback()
+
         _busy.value = true
 
         viewModelScope.launch {
+
             try {
+
                 repository.delete(item)
+
                 _status.value = "Запис видалено"
                 _message.value = "Запис успішно видалено"
+
             } catch (e: CancellationException) {
+
                 throw e
+
             } catch (e: Exception) {
+
                 _error.value =
                     "Не вдалося видалити запис"
+
                 _status.value = "Помилка видалення"
+
             } finally {
+
                 _busy.value = false
             }
         }
     }
 }
-
-// Форма для ручного введення показників
