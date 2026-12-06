@@ -1,6 +1,12 @@
 package com.stadnik.energymonitor
 
+import com.stadnik.energymonitor.data.*
+import com.stadnik.energymonitor.viewmodel.*
+import com.stadnik.energymonitor.ui.measurements.*
+
 import android.os.Bundle
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -807,7 +813,7 @@ fun EnergyNavigation(email: String, onLogout: () -> Unit) {
         NavigationBar(containerColor = SurfaceColor) {
             tabs.forEach { route ->
                 NavigationBarItem(
-                    selected = current == route.name,
+                    selected = current == route.name || (route == EnergyRoute.HISTORY && current == "edit/{id}"),
                     onClick = { open(route) },
                     icon = { Text(route.symbol, fontSize = 24.sp) },
                     label = { Text(route.label, fontSize = 11.sp) },
@@ -833,7 +839,20 @@ fun EnergyNavigation(email: String, onLogout: () -> Unit) {
                 EnergyPage("Вимірювання") { MeasurementForm(measurements) { open(EnergyRoute.HISTORY) } }
             }
             composable(EnergyRoute.HISTORY.name) {
-                EnergyPage("Історія") { MeasurementHistory(measurements) }
+                EnergyPage("Історія") {
+                    MeasurementHistory(measurements) { id ->
+                        // Передаємо номер запису на екран редагування
+                        nav.navigate("edit/$id")
+                    }
+                }
+            }
+            composable("edit/{id}", arguments = listOf(navArgument("id") {
+                type = NavType.LongType
+            })) { entry ->
+                val id = entry.arguments?.getLong("id") ?: -1L
+                EnergyPage("Редагування") {
+                    MeasurementEditScreen(id, measurements) { nav.popBackStack() }
+                }
             }
             composable(EnergyRoute.NETWORK.name) {
                 EnergyPage("Мережевий моніторинг") { NetworkScreen(network) }
