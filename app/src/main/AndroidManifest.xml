@@ -1,3 +1,4 @@
+
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
@@ -10,6 +11,9 @@
     <!-- Дозволи для геолокації -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- Дозвіл на сповіщення в Android 13 і новіших версіях -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -34,6 +38,11 @@
             </intent-filter>
 
         </activity>
+
+        <!-- Обробка запланованих сповіщень та дій користувача -->
+        <receiver
+            android:name=".EnergyNotificationReceiver"
+            android:exported="false" />
 
     </application>
 

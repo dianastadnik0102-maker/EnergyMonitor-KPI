@@ -450,7 +450,7 @@ fun EnergyDashboard(onLogout: () -> Unit = {}) {
             Spacer(Modifier.height(16.dp))
 
             Text(
-                "ENERGYMONITOR  /  VERSION 4.0",
+                "ENERGYMONITOR  /  VERSION 5.0",
                 color = Yellow,
                 fontSize = 10.sp,
                 letterSpacing = 1.sp
@@ -791,7 +791,10 @@ private enum class EnergyRoute(val label: String, val symbol: String) {
     HOME("Головна", "⌂"), MONITOR("Станція", "ϟ"),
     CALCULATOR("Калькулятор", "∑"), MEASURE("Вимірювання", "+"),
     HISTORY("Історія", "↻"), PROFILE("Профіль", "●"), NETWORK("Мережа", "↗"),
-    STATIONS("Карта станцій", "◎")
+    STATIONS("Карта станцій", "◎"),
+    SENSORS("Датчики станції", "T°"),
+    ANALYTICS("Аналітика", "▥"),
+    DEVICE_SENSORS("Датчики смартфона", "◇")
 }
 
 @Composable
@@ -861,6 +864,9 @@ fun EnergyNavigation(email: String, onLogout: () -> Unit) {
             composable(EnergyRoute.STATIONS.name) {
                 StationsScreen()
             }
+            composable(EnergyRoute.SENSORS.name) { SensorsScreen() }
+            composable(EnergyRoute.ANALYTICS.name) { AnalyticsScreen() }
+            composable(EnergyRoute.DEVICE_SENSORS.name) { DeviceSensorsScreen() }
             composable(EnergyRoute.PROFILE.name) {
                 EnergyPage("Профіль") {
                     Text(email, color = Yellow, fontSize = 20.sp)
@@ -896,6 +902,9 @@ private fun EnergyHome(onOpen: (EnergyRoute) -> Unit) {
             EnergyRoute.HISTORY to "Збережені записи",
             EnergyRoute.NETWORK to "REST API та авторизація",
             EnergyRoute.STATIONS to "Карта, GPS та моніторинг",
+            EnergyRoute.SENSORS to "Датчики та сповіщення",
+            EnergyRoute.ANALYTICS to "Графіки та статистика",
+            EnergyRoute.DEVICE_SENSORS to "Акселерометр і гіроскоп",
             EnergyRoute.PROFILE to "Обліковий запис"
         )
         items.chunked(2).forEach { pair ->
@@ -914,7 +923,7 @@ private fun EnergyHome(onOpen: (EnergyRoute) -> Unit) {
                 }
             }
         }
-        Text("ENERGYMONITOR / VERSION 4.0", color = Yellow, fontSize = 11.sp)
+        Text("ENERGYMONITOR / VERSION 5.0", color = Yellow, fontSize = 11.sp)
         Text("Стаднік Діана • ТВ-з31 • КПІ", color = Muted, fontSize = 12.sp)
     }
 }
