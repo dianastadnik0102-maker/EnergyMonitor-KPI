@@ -15,8 +15,8 @@ android {
         applicationId = "com.stadnik.energymonitor"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -73,8 +73,18 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // Unit Tests
+    // REST API — Retrofit and Gson
+    implementation(libs.retrofit.core)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.gson)
+
+    // HTTP Client and Token Authentication
+    implementation(libs.okhttp.core)
+    implementation(libs.okhttp.logging)
+
+    // Unit Tests and Mock API
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
 
     // Android UI Tests
     androidTestImplementation(platform(libs.androidx.compose.bom))

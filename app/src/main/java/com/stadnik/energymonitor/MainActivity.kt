@@ -444,7 +444,7 @@ fun EnergyDashboard(onLogout: () -> Unit = {}) {
             Spacer(Modifier.height(16.dp))
 
             Text(
-                "ENERGYMONITOR  /  VERSION 2.0",
+                "ENERGYMONITOR  /  VERSION 3.0",
                 color = Yellow,
                 fontSize = 10.sp,
                 letterSpacing = 1.sp
@@ -784,12 +784,13 @@ fun StationIllustration() {
 private enum class EnergyRoute(val label: String, val symbol: String) {
     HOME("Головна", "⌂"), MONITOR("Станція", "ϟ"),
     CALCULATOR("Калькулятор", "∑"), MEASURE("Вимірювання", "+"),
-    HISTORY("Історія", "↻"), PROFILE("Профіль", "●")
+    HISTORY("Історія", "↻"), PROFILE("Профіль", "●"), NETWORK("Мережа", "↗")
 }
 
 @Composable
 fun EnergyNavigation(email: String, onLogout: () -> Unit) {
     val measurements: MeasurementViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val network: StationNetworkViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route
@@ -834,11 +835,14 @@ fun EnergyNavigation(email: String, onLogout: () -> Unit) {
             composable(EnergyRoute.HISTORY.name) {
                 EnergyPage("Історія") { MeasurementHistory(measurements) }
             }
+            composable(EnergyRoute.NETWORK.name) {
+                EnergyPage("Мережевий моніторинг") { NetworkScreen(network) }
+            }
             composable(EnergyRoute.PROFILE.name) {
                 EnergyPage("Профіль") {
                     Text(email, color = Yellow, fontSize = 20.sp)
                     Text("Локальний демонстраційний обліковий запис", color = Muted)
-                    Button(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Вийти") }
+                    Button(onClick = { network.logout(); onLogout() }, enabled = !network.state.collectAsState().value.loading, modifier = Modifier.fillMaxWidth()) { Text("Вийти") }
                 }
             }
         }
@@ -866,7 +870,9 @@ private fun EnergyHome(onOpen: (EnergyRoute) -> Unit) {
             EnergyRoute.MONITOR to "Показники станції",
             EnergyRoute.CALCULATOR to "Розрахунок енергії",
             EnergyRoute.MEASURE to "Введення даних",
-            EnergyRoute.HISTORY to "Збережені записи"
+            EnergyRoute.HISTORY to "Збережені записи",
+            EnergyRoute.NETWORK to "REST API та авторизація",
+            EnergyRoute.PROFILE to "Обліковий запис"
         )
         items.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -884,7 +890,7 @@ private fun EnergyHome(onOpen: (EnergyRoute) -> Unit) {
                 }
             }
         }
-        Text("ENERGYMONITOR / VERSION 2.0", color = Yellow, fontSize = 11.sp)
+        Text("ENERGYMONITOR / VERSION 3.0", color = Yellow, fontSize = 11.sp)
         Text("Стаднік Діана • ТВ-з31 • КПІ", color = Muted, fontSize = 12.sp)
     }
 }
