@@ -1,5 +1,4 @@
-﻿
-package com.stadnik.energymonitor
+﻿package com.stadnik.energymonitor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -14,6 +13,10 @@ import android.hardware.SensorManager
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.animation.animateColorAsState
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -232,6 +235,23 @@ fun DeviceSensorsScreen(
             10f
         else
             3f
+
+    val accelerationHistory = remember { mutableStateListOf<SensorVector>() }
+    val rotationHistory = remember { mutableStateListOf<SensorVector>() }
+    LaunchedEffect(running, accelerationActive, rotationActive) {
+        while (running && (accelerationActive || rotationActive)) {
+            if (accelerationActive) {
+                accelerationHistory.add(vm.acceleration.value)
+                if (accelerationHistory.size > 60) accelerationHistory.removeAt(0)
+            }
+            if (rotationActive) {
+                rotationHistory.add(vm.rotation.value)
+                if (rotationHistory.size > 60) rotationHistory.removeAt(0)
+            }
+            delay(500)
+        }
+    }
+    val history = if (selectedSensor == "accelerometer") accelerationHistory else rotationHistory
 
     val animatedX by animateFloatAsState(
         targetValue = currentVector.x,
@@ -499,6 +519,11 @@ fun DeviceSensorsScreen(
             }
         }
 
+        SensorHistoryCard(history.toList(), currentUnit, selectedSensor, animationEnabled)
+        OutlinedButton(onClick = { accelerationHistory.clear(); rotationHistory.clear() }, modifier = Modifier.fillMaxWidth()) {
+            Text("Очистити історію графіків")
+        }
+
         Card(
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -533,44 +558,44 @@ fun DeviceSensorsScreen(
                 )
 
                 Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                "Обидва сенсори",
-                modifier = Modifier.weight(1f)
-            )
-            Switch(
-                checked = showBothSensors,
-                onCheckedChange = { showBothSensors = it }
-            )
-        }
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "Обидва сенсори",
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = showBothSensors,
+                        onCheckedChange = { showBothSensors = it }
+                    )
+                }
 
-        if (showBothSensors) {
-            Text("Акселерометр", color = DeviceYellow)
+                if (showBothSensors) {
+                    Text("Акселерометр", color = DeviceYellow)
 
-            SensorVectorCanvas(
-                x = acceleration.x,
-                y = acceleration.y,
-                z = acceleration.z,
-                scale = scale,
-                normalization = 10f,
-                vectorColor = selectedColor
-            )
+                    SensorVectorCanvas(
+                        x = acceleration.x,
+                        y = acceleration.y,
+                        z = acceleration.z,
+                        scale = scale,
+                        normalization = 10f,
+                        vectorColor = selectedColor
+                    )
 
-            Text("Гіроскоп", color = DeviceYellow)
+                    Text("Гіроскоп", color = DeviceYellow)
 
-            SensorVectorCanvas(
-                x = rotation.x,
-                y = rotation.y,
-                z = rotation.z,
-                scale = scale,
-                normalization = 3f,
-                vectorColor = selectedColor
-            )
-        }
+                    SensorVectorCanvas(
+                        x = rotation.x,
+                        y = rotation.y,
+                        z = rotation.z,
+                        scale = scale,
+                        normalization = 3f,
+                        vectorColor = selectedColor
+                    )
+                }
 
-        Text("Колір вектора")
+                Text("Колір вектора")
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -864,6 +889,53 @@ class DeviceSensorViewModel : ViewModel() {
             value.z.isFinite()
         ) {
             _rotation.value = value
+        }
+    }
+}
+
+
+// Графік останніх вимірювань з вибором точки дотиком.
+@Composable
+private fun SensorHistoryCard(samples: List<SensorVector>, unit: String, sensor: String, animated: Boolean) {
+    var selected by remember(sensor) { mutableStateOf<Int?>(null) }
+    var axis by remember { mutableStateOf("XYZ") }
+    val limit = samples.maxOfOrNull { maxOf(kotlin.math.abs(it.x), kotlin.math.abs(it.y), kotlin.math.abs(it.z)) }?.coerceAtLeast(1f) ?: 1f
+    val range by animateFloatAsState(limit, tween(if (animated) 250 else 0), label = "historyRange")
+    val statusColor by animateColorAsState(if (samples.isEmpty()) DeviceRed else DeviceGreen, tween(if (animated) 300 else 0), label = "historyStatus")
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Динамічний графік датчика", color = DeviceYellow, style = MaterialTheme.typography.titleLarge)
+            Text("Точок: ${samples.size}/60 • інтервал 0,5 с", color = statusColor)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf("XYZ", "X", "Y", "Z").forEach { a ->
+                    FilterChip(selected = axis == a, onClick = { axis = a }, label = { Text(a) })
+                }
+            }
+            Text("X — червоний, Y — зелений, Z — синій")
+            Text("Шкала: ±%.2f %s".format(range, unit))
+            Canvas(Modifier.fillMaxWidth().height(200.dp).pointerInput(samples.size) {
+                detectTapGestures { point ->
+                    if (samples.isNotEmpty()) selected = ((point.x / size.width) * (samples.size - 1)).let { kotlin.math.round(it).toInt() }.coerceIn(0, samples.lastIndex)
+                }
+            }) {
+                val mid = size.height / 2f
+                drawLine(Color.Gray, Offset(0f, mid), Offset(size.width, mid))
+                fun point(i: Int, v: Float) = Offset(i * size.width / maxOf(1, samples.lastIndex), mid - (v / range).coerceIn(-1f, 1f) * mid * 0.9f)
+                fun series(color: Color, value: (SensorVector) -> Float) {
+                    samples.zipWithNext().forEachIndexed { i, (a,b) -> drawLine(color, point(i,value(a)), point(i+1,value(b)), strokeWidth = 2.dp.toPx()) }
+                    if (samples.size == 1) drawCircle(color, 3.dp.toPx(), point(0,value(samples[0])))
+                }
+                if (axis == "XYZ" || axis == "X") series(DeviceRed) { it.x }
+                if (axis == "XYZ" || axis == "Y") series(DeviceGreen) { it.y }
+                if (axis == "XYZ" || axis == "Z") series(DeviceBlue) { it.z }
+                selected?.takeIf { it in samples.indices }?.let { i ->
+                    val x = point(i, 0f).x
+                    drawLine(DeviceYellow, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
+                }
+            }
+            val item = selected?.let { samples.getOrNull(it) }
+            if (item != null) Text("Точка ${selected!! + 1}: X %.3f; Y %.3f; Z %.3f %s".format(item.x, item.y, item.z, unit))
+            else Text("Торкніться графіка для перегляду значень")
         }
     }
 }

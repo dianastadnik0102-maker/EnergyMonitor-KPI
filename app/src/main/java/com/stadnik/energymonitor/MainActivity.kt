@@ -794,7 +794,11 @@ private enum class EnergyRoute(val label: String, val symbol: String) {
     STATIONS("Карта станцій", "◎"),
     SENSORS("Датчики станції", "T°"),
     ANALYTICS("Аналітика", "▥"),
-    DEVICE_SENSORS("Датчики смартфона", "◇")
+    DEVICE_SENSORS("Датчики смартфона", "◇"),
+    DATA_FILES("CSV / JSON", "⇄"),
+    MEDIA_FILES("Фото та документи", "▧"),
+    PDF_REPORTS("PDF-звіти", "▤"),
+    DEVICE_RESOURCES("Ресурси пристрою", "▥")
 }
 
 @Composable
@@ -867,6 +871,10 @@ fun EnergyNavigation(email: String, onLogout: () -> Unit) {
             composable(EnergyRoute.SENSORS.name) { SensorsScreen() }
             composable(EnergyRoute.ANALYTICS.name) { AnalyticsScreen() }
             composable(EnergyRoute.DEVICE_SENSORS.name) { DeviceSensorsScreen() }
+            composable(EnergyRoute.DATA_FILES.name) { DataFilesScreen() }
+            composable(EnergyRoute.MEDIA_FILES.name) { MediaFilesScreen() }
+            composable(EnergyRoute.PDF_REPORTS.name) { PdfReportsScreen() }
+            composable(EnergyRoute.DEVICE_RESOURCES.name) { DeviceResourcesScreen() }
             composable(EnergyRoute.PROFILE.name) {
                 EnergyPage("Профіль") {
                     Text(email, color = Yellow, fontSize = 20.sp)
@@ -905,6 +913,10 @@ private fun EnergyHome(onOpen: (EnergyRoute) -> Unit) {
             EnergyRoute.SENSORS to "Датчики та сповіщення",
             EnergyRoute.ANALYTICS to "Графіки та статистика",
             EnergyRoute.DEVICE_SENSORS to "Акселерометр і гіроскоп",
+            EnergyRoute.DATA_FILES to "Імпорт та експорт даних",
+            EnergyRoute.MEDIA_FILES to "Фото обладнання та документи",
+            EnergyRoute.PDF_REPORTS to "Генерація звітів",
+            EnergyRoute.DEVICE_RESOURCES to "CPU, RAM, батарея та мережа",
             EnergyRoute.PROFILE to "Обліковий запис"
         )
         items.chunked(2).forEach { pair ->
